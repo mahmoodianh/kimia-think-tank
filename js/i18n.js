@@ -270,7 +270,7 @@ const PUBLICATIONS = {
   ],
   en: [
     {
-      id: "offline-pharmacy", cover: "cover-5.jpg", core: "offline",
+      id: "offline-pharmacy", cover: "cover-5-en.svg", core: "offline",
       title: "Guideline for Continuity of Pharmacy Services in Urban Pharmacies During Internet Instability in Crises",
       paras: [
         "As Iran's health system has moved rapidly towards electronic services, reaching 98% reliance on e-prescriptions, the architecture of pharmacy services has become deeply fragile in the face of infrastructure disruptions. Field evidence shows that during crises and internet outages, this total dependence on online networks can seriously threaten continuity of treatment and leave patients and healthcare staff stranded. Despite the vital sensitivity of this issue and its social consequences, the lack of a comprehensive, operational guideline for continuing pharmacy services in emergencies is clearly felt and harmful.",
@@ -279,7 +279,7 @@ const PUBLICATIONS = {
       ]
     },
     {
-      id: "diyat-database", cover: "cover-1.jpg", core: "diyat",
+      id: "diyat-database", cover: "cover-1-en.svg", core: "diyat",
       title: "A Database for Smart Calculation of Statutory Diya",
       paras: [
         "Iran's legal system is built on and developed from Islamic jurisprudence. One of its many parts is the Islamic Penal Code, which covers hudud, qisas, diya and ta'zir offences and punishments, security and corrective measures, the conditions for and barriers to criminal liability, and the rules governing them. Book Four of the Penal Code concerns diya (statutory compensation for bodily harm) and sets out a complete body of rules assigning appropriate compensation to different injuries. Diya under the law is of two kinds: statutory (muqaddar) and non-statutory (arsh):",
@@ -292,7 +292,7 @@ const PUBLICATIONS = {
       notes: ["Article 448, Islamic Penal Code (approved 2013)", "Article 449, Islamic Penal Code (approved 2013)"]
     },
     {
-      id: "covid-supply", cover: "cover-2.jpg",
+      id: "covid-supply", cover: "cover-2-en.svg",
       title: "Supplying COVID-19 Medicines: A Foresight Study",
       paras: [
         "Supplying medicines is one of the most important issues in managing a pandemic, with many dimensions including effectiveness, consumption, rational prescribing and supply. This report examines the effectiveness, consumption and supply of COVID-19 medicines in several parts.",
@@ -303,7 +303,7 @@ const PUBLICATIONS = {
       ]
     },
     {
-      id: "paxlovid", cover: "cover-3.jpg",
+      id: "paxlovid", cover: "cover-3-en.svg",
       title: "Use, Effectiveness and Supply Cost of Candidate Drugs for Iran's National Drug List: Paxlovid",
       paras: [
         "COVID-19 is a contagious respiratory disease caused by the SARS-CoV-2 virus. It began spreading in December 2019, and by 31 May 2022 more than 532 million cases had been reported worldwide, with over 6 million deaths. Given the scale and persistence of the pandemic, research into effective medicines continues. Major pharmaceutical companies have introduced new products, with a wide range of costs and effectiveness, all of which are potential candidates for Iran's official drug list. Policymakers' awareness of new medicines before they enter the list greatly helps supply planning, which makes monitoring them important. This report examines <b>nirmatrelvir/ritonavir (Paxlovid)</b>, one of the most important emerging medicines that is a candidate for Iran's official drug list.",
@@ -312,7 +312,7 @@ const PUBLICATIONS = {
       ]
     },
     {
-      id: "molnupiravir", cover: "cover-4.jpg",
+      id: "molnupiravir", cover: "cover-4-en.svg",
       title: "Use, Effectiveness and Supply Cost of Candidate Drugs for Iran's National Drug List: Molnupiravir",
       paras: [
         "COVID-19 is a contagious respiratory disease caused by the SARS-CoV-2 virus. It began spreading in December 2019, and by 31 May 2022 more than 532 million cases had been reported worldwide, with over 6 million deaths. Given the scale and persistence of the pandemic, research into effective medicines continues. Major pharmaceutical companies have introduced new products, with a wide range of costs and effectiveness, all of which are potential candidates for Iran's official drug list. Policymakers' awareness of new medicines before they enter the list greatly helps supply planning, which makes monitoring them important. This report examines <b>molnupiravir</b>, one of the most important emerging medicines that is a candidate for Iran's official drug list.",

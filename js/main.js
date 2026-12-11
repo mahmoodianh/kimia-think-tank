@@ -81,7 +81,7 @@ function renderCards() {
 
 // ---------- صفحه هسته‌های پژوهشی ----------
 // ---------- انتشارات: کارت گزارش‌ها (کاور + عنوان) و پنجره خلاصه هر گزارش ----------
-const COVER_V = 1; // اگر کاورها عوض شدند، این عدد را یکی بالا ببرید
+const COVER_V = 2; // اگر کاورها عوض شدند، این عدد را یکی بالا ببرید
 function renderPubs() {
   const grid = $("pubGrid");
   if (!grid) return;
@@ -440,10 +440,128 @@ document.querySelectorAll(".chev").forEach(c =>
 nav.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener("click", () => toggleNav(false)));
 
 // ---------- جستجو ----------
+// نمایه جستجو از همه بخش‌های سایت ساخته می‌شود: محورها، انتشارات، رویدادها، دستاوردها، همکاری‌ها،
+// تازه‌ها، صفحه «درباره ما» (با خواندن about.html) و اطلاعات تماس فوتر. نتایج هنگام تایپ نمایش داده می‌شوند.
 const search = $("search");
+const searchInput = search.querySelector("input");
+const searchResults = document.createElement("div");
+searchResults.className = "search__results";
+searchResults.setAttribute("aria-live", "polite");
+search.appendChild(searchResults);
+
+const SEARCH_UI = {
+  fa: { none: "نتیجه‌ای پیدا نشد.", hint: "مثلاً: فارماکوویژیلانس، دیه، کمبود دارو، داروخانه", count: n => `${fmt(n)} نتیجه`,
+        g: { cores: "محورها", pubs: "انتشارات", events: "رویدادها", achievements: "دستاوردها", partners: "همکاری‌های نهادی",
+             news: "تازه‌ها", about: "درباره ما", contact: "ارتباط با ما" } },
+  en: { none: "No results found.", hint: "e.g. pharmacovigilance, diya, drug shortage, pharmacy", count: n => `${n} result${n === 1 ? "" : "s"}`,
+        g: { cores: "Research areas", pubs: "Publications", events: "Events", achievements: "Achievements", partners: "Institutional partners",
+             news: "News", about: "About us", contact: "Contact us" } }
+};
+
+// یکسان‌سازی حروف عربی/فارسی، ارقام و نیم‌فاصله (طول متن تغییر نمی‌کند تا هایلایت درست بماند)
+const CHAR_MAP = { "ي": "ی", "ى": "ی", "ك": "ک", "ة": "ه", "أ": "ا", "إ": "ا", "آ": "ا", "ؤ": "و", "‌": " ", "‏": " ", " ": " " };
+const norm = s => s.replace(/[٠-٩۰-۹]/g, d => String((d.charCodeAt(0) & 0xf) % 10))
+  .replace(/[يىكةأإآؤ‌‏ ]/g, c => CHAR_MAP[c]).toLowerCase();
+const stripTags = s => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+const escapeHtml = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let aboutDocs = null; // بخش‌های صفحه «درباره ما» که یک بار خوانده می‌شوند
+function loadAbout() {
+  if (aboutDocs) return Promise.resolve();
+  const fromDoc = doc => {
+    aboutDocs = [];
+    doc.querySelectorAll("main section[id]").forEach(sec => {
+      const head = sec.querySelector("h2");
+      const parts = [...sec.querySelectorAll("h3, h4, p, li, .eyebrow")].map(e => e.textContent.trim()).filter(Boolean);
+      if (head) aboutDocs.push({ id: sec.id, title: head.textContent.trim(), parts });
+    });
+  };
+  if (location.pathname.endsWith("about.html")) { fromDoc(document); return Promise.resolve(); }
+  return fetch("about.html").then(r => r.text())
+    .then(t => fromDoc(new DOMParser().parseFromString(t, "text/html")))
+    .catch(() => { aboutDocs = []; });
+}
+
+function buildIndex() {
+  const D = DATA[lang], U = SEARCH_UI[lang].g, en = lang === "en";
+  const tr = s => (en && DICT[s]) || s;
+  const items = [];
+  const add = (group, title, text, url) => items.push({ group, title: stripTags(title), text: stripTags(text), url });
+
+  CORES[lang].forEach(c => add(U.cores, c.title, [c.subtitle, ...c.desc, c.listTitle, ...c.list].join(" "), `cores.html?c=${c.id}`));
+  PUBLICATIONS[lang].forEach(p => add(U.pubs, p.title, [...p.paras, ...(p.notes || [])].join(" "), `pub.html?p=${p.id}`));
+  const local = href => href && !/^https?:/.test(href);
+  D.events.forEach(([t, p, href]) => add(U.events, t, p, local(href) ? href : "index.html#events"));
+  D.pubs.forEach(([t, p, href]) => add(U.achievements, t, p, local(href) ? href : "index.html#achievements"));
+  D.partners.forEach(([t, p]) => add(U.partners, t, p, "index.html#partners"));
+  D.media.forEach(([tag, t]) => add(U.news, t, tag, "index.html#news"));
+  (aboutDocs || []).forEach(s => add(U.about, tr(s.title), s.parts.map(tr).join(" "), `about.html#${s.id}`));
+  const foot = $("footer");
+  if (foot) {
+    const c = foot.querySelector(".contact");
+    add(U.contact, en ? "Contact us" : "ارتباط با ما", c ? c.textContent : "", "#footer");
+  }
+  return items;
+}
+
+function snippet(text, terms) {
+  const n = norm(text);
+  let at = -1;
+  for (const t of terms) { const i = n.indexOf(t); if (i >= 0 && (at < 0 || i < at)) at = i; }
+  if (at < 0) return text.slice(0, 140) + (text.length > 140 ? "…" : "");
+  const from = Math.max(0, at - 60), to = Math.min(text.length, at + 110);
+  return (from ? "…" : "") + text.slice(from, to) + (to < text.length ? "…" : "");
+}
+
+function highlight(text, terms) {
+  const n = norm(text);
+  const marks = new Array(text.length).fill(false);
+  terms.forEach(t => { let i = n.indexOf(t); while (i >= 0) { for (let k = 0; k < t.length; k++) marks[i + k] = true; i = n.indexOf(t, i + t.length); } });
+  let out = "", open = false;
+  for (let i = 0; i < text.length; i++) {
+    if (marks[i] && !open) { out += "<mark>"; open = true; }
+    if (!marks[i] && open) { out += "</mark>"; open = false; }
+    out += escapeHtml(text[i]);
+  }
+  return out + (open ? "</mark>" : "");
+}
+
+function runSearch() {
+  const S = SEARCH_UI[lang];
+  const terms = norm(searchInput.value).split(/\s+/).filter(t => t.length > 1 || /\d/.test(t));
+  search.classList.toggle("has-results", terms.length > 0);
+  if (!terms.length) { searchResults.innerHTML = `<p class="search__hint">${S.hint}</p>`; return; }
+  const hits = buildIndex().map(it => {
+    const nt = norm(it.title), nx = norm(it.text);
+    if (!terms.every(t => nt.includes(t) || nx.includes(t))) return null;
+    const phrase = terms.join(" ");
+    const score = terms.reduce((s, t) => s + (nt.includes(t) ? 5 : 0) + Math.min(nx.split(t).length - 1, 5), 0)
+      + (terms.length > 1 ? (nt.includes(phrase) ? 25 : 0) + (nx.includes(phrase) ? 10 : 0) : 0);
+    return { ...it, score };
+  }).filter(Boolean).sort((a, b) => b.score - a.score);
+  if (!hits.length) { searchResults.innerHTML = `<p class="search__none">${S.none}</p>`; return; }
+  searchResults.innerHTML = `<p class="search__count">${S.count(hits.length)}</p>` + hits.slice(0, 30).map(h => `
+    <a class="search__hit" href="${h.url}">
+      <span class="search__group">${h.group}</span>
+      <strong>${highlight(h.title, terms)}</strong>
+      <span class="search__snip">${highlight(snippet(h.text, terms), terms)}</span>
+    </a>`).join("");
+}
+
+let searchTimer;
+searchInput.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 120); });
+search.querySelector("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const first = searchResults.querySelector(".search__hit");
+  if (first) first.click();
+});
+// با کلیک روی نتیجه، پنجره جستجو بسته شود (برای لینک‌هایی که در همین صفحه می‌مانند)
+searchResults.addEventListener("click", e => { if (e.target.closest(".search__hit")) search.classList.remove("open"); });
+
 $("searchOpen").onclick = () => {
   search.classList.add("open");
-  setTimeout(() => search.querySelector("input").focus(), 200);
+  loadAbout().then(runSearch);
+  setTimeout(() => searchInput.focus(), 200);
 };
 $("searchClose").onclick = () => search.classList.remove("open");
 
