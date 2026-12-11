@@ -32,7 +32,7 @@
 
   function frame() {
     return `
-<svg xmlns="${NS}" viewBox="0 0 500 420" role="img">
+<svg xmlns="${NS}" viewBox="0 0 500 420" role="img" direction="ltr" style="direction:ltr">
 <defs>
   <radialGradient id="hHalo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#6cc5bf" stop-opacity=".28"/><stop offset="1" stop-color="#6cc5bf" stop-opacity="0"/></radialGradient>
   <linearGradient id="hSheet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".11"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
