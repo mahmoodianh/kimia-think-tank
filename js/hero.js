@@ -115,7 +115,9 @@
     }
     fl.setAttribute("d", d);
     const flLen = fl.getTotalLength();
-    fl.style.strokeDasharray = `${flLen} ${flLen + 10}`;
+    fl.setAttribute("stroke-dasharray", `${flLen.toFixed(1)} ${(flLen + 10).toFixed(1)}`);
+    fl.setAttribute("stroke-dashoffset", flLen.toFixed(1));
+    fl.setAttribute("opacity", 0);
     const endPt = fl.getPointAtLength(flLen);
     const dot = q(".dot");
     dot.setAttribute("cx", endPt.x + (rtl ? 10 : -10)); dot.setAttribute("cy", endPt.y - 10);
@@ -166,7 +168,7 @@
 
     if (reduce) { // no motion: show the finished writing
       [0, 1, 2].forEach(i => setReveal(i, 1));
-      fl.style.strokeDashoffset = 0; dot.setAttribute("opacity", 1);
+      fl.setAttribute("stroke-dashoffset", 0); fl.setAttribute("opacity", 1); dot.setAttribute("opacity", 1);
       place(REST.x, REST.y, 26);
       return;
     }
@@ -186,7 +188,10 @@
       for (const s of segs) {
         const p = Math.max(0, Math.min(1, (t - s.t0) / s.dur));
         if (s.type === "write") setReveal(s.i, p);
-        if (s.type === "flourish") fl.style.strokeDashoffset = flLen * (1 - p);
+        if (s.type === "flourish") {
+          fl.setAttribute("stroke-dashoffset", (flLen * (1 - p)).toFixed(1));
+          fl.setAttribute("opacity", t > s.t0 ? 1 : 0); // hidden until the pen starts drawing it
+        }
         if (s.type === "dot" && done(s)) dot.setAttribute("opacity", 1);
         if (t < s.t0 || done(s) && s !== segs[segs.length - 1]) continue;
         // the active segment decides where the pen is
