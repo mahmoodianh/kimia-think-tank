@@ -5,8 +5,8 @@
   if (!box) return;
 
   const HERO_TEXT = {
-    fa: { lines: ["اندیشه برای دارو،", "راهکار برای سلامت"], sign: "کیمیا",
-          font: "'Noto Nastaliq Urdu', 'Vazirmatn', serif", size: 30, signFont: "'Noto Nastaliq Urdu', 'Vazirmatn', serif", signSize: 50 },
+    fa: { lines: ["اندیشه برای دارو", "راهکار برای سلامت"], sign: "کیمیا",
+          font: "'Noto Nastaliq Urdu', 'Vazirmatn', serif", size: 30, signFont: "'Noto Nastaliq Urdu', 'Vazirmatn', serif", signSize: 34 },
     en: { lines: ["Thinking for medicine,", "solutions for health."], sign: "Kimia",
           font: "'Dancing Script', cursive", size: 38, signFont: "'Great Vibes', 'Dancing Script', cursive", signSize: 66 }
   };
@@ -95,7 +95,7 @@
     const sg = q(".sg");
     sg.setAttribute("font-family", T.signFont); sg.setAttribute("font-size", T.signSize); sg.setAttribute("font-weight", rtl ? "700" : "400");
     sg.textContent = T.sign;
-    sg.setAttribute("y", 312);
+    sg.setAttribute("y", rtl ? 318 : 312);
     sg.setAttribute("text-anchor", rtl ? "start" : "end");
     sg.setAttribute("x", rtl ? 104 : 382);
     const b2 = sg.getBBox();
