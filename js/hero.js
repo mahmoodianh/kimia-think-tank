@@ -147,7 +147,7 @@
     segs.push({ type: "flourish", dur: flLen / (SPEED * 2.2) });
     cur = endPt;
     lift({ x: endPt.x + (rtl ? 10 : -10), y: endPt.y - 10 });
-    segs.push({ type: "dot", dur: .25 });
+    segs.push({ type: "dot", dur: .25, at: cur });
     lift(REST);
     wait(2.2);
     segs.push({ type: "fade", dur: .8 });
@@ -173,53 +173,57 @@
       return;
     }
 
+    // pen angle: standing upright above the sheet at rest, held from below (like a normal pen) while writing
+    const REST_ANG = 26, WRITE_ANG = 145;
+    const ease = p => (p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
     let t = 0, last = performance.now();
     function tick(now) {
       if (id !== runId) return;
       t += Math.min(.05, (now - last) / 1000); // clamp so a hidden tab does not jump ahead
       last = now;
-      if (t >= total) { // new loop
-        t = 0;
-        [0, 1, 2].forEach(i => setReveal(i, 0));
-        ink.style.opacity = 1; dot.setAttribute("opacity", 0);
-      }
-      const done = s => t >= s.t0 + s.dur;
-      let x = cur.x, y = cur.y, ang = 26 + Math.sin(t * 9) * 2.5;
+      if (t >= total) t = 0; // new loop
+      const prog = s => Math.max(0, Math.min(1, (t - s.t0) / s.dur));
+
+      // 1) state of the ink, computed from the whole timeline every frame (so a new loop starts clean)
+      let inkOpacity = 1;
       for (const s of segs) {
-        const p = Math.max(0, Math.min(1, (t - s.t0) / s.dur));
+        const p = prog(s);
         if (s.type === "write") setReveal(s.i, p);
-        if (s.type === "flourish") {
+        else if (s.type === "flourish") {
           fl.setAttribute("stroke-dashoffset", (flLen * (1 - p)).toFixed(1));
           fl.setAttribute("opacity", t > s.t0 ? 1 : 0); // hidden until the pen starts drawing it
-        }
-        if (s.type === "dot" && done(s)) dot.setAttribute("opacity", 1);
-        if (t < s.t0 || done(s) && s !== segs[segs.length - 1]) continue;
-        // the active segment decides where the pen is
-        if (s.type === "lift") {
-          const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-          x = s.from.x + (s.to.x - s.from.x) * e;
-          y = s.from.y + (s.to.y - s.from.y) * e - Math.sin(Math.PI * p) * 18; // pen rises while moving
-        } else if (s.type === "write") {
-          const b = s.b, w = b.width * p;
-          x = rtl ? b.x + b.width - w : b.x + w;
-          // up and down strokes as the letters are formed
-          y = b.y + b.height * (.55 + .22 * Math.sin(w / 4.2) + .08 * Math.sin(w / 1.7));
-          ang = 24 + Math.sin(w / 3) * 5;
-        } else if (s.type === "flourish") {
-          const pt = fl.getPointAtLength(flLen * p); x = pt.x; y = pt.y;
-        } else if (s.type === "dot") {
-          x = s.at?.x ?? x; y += Math.sin(Math.PI * p) * 4;
-        } else if (s.type === "fade") {
-          ink.style.opacity = 1 - p;
-        }
-        if (s.type !== "wait" && s.type !== "fade") { cur.x = x; cur.y = y; }
-        break;
+        } else if (s.type === "dot") dot.setAttribute("opacity", p >= 1 ? 1 : 0);
+        else if (s.type === "fade") inkOpacity = 1 - p;
       }
-      tip.setAttribute("opacity", segs.some(s => s.type === "write" || s.type === "flourish" ? t >= s.t0 && !done(s) : false) ? .55 : 0);
+      ink.style.opacity = inkOpacity;
+
+      // 2) the active step decides where the pen is
+      const s = segs.find(z => t >= z.t0 && t < z.t0 + z.dur) || segs[segs.length - 1];
+      const p = prog(s);
+      let x = REST.x, y = REST.y, ang = REST_ANG + Math.sin(t * 9) * 2.5, writing = false;
+      if (s.type === "lift") {
+        const e = ease(p);
+        x = s.from.x + (s.to.x - s.from.x) * e;
+        y = s.from.y + (s.to.y - s.from.y) * e - Math.sin(Math.PI * p) * 18; // pen rises while moving
+        const a0 = s.from === REST ? REST_ANG : WRITE_ANG, a1 = s.to === REST ? REST_ANG : WRITE_ANG;
+        ang = a0 + (a1 - a0) * e;
+      } else if (s.type === "write") {
+        const b = s.b, w = b.width * p;
+        x = rtl ? b.x + b.width - w : b.x + w;
+        // up and down strokes as the letters are formed
+        y = b.y + b.height * (.55 + .22 * Math.sin(w / 4.2) + .08 * Math.sin(w / 1.7));
+        ang = WRITE_ANG + Math.sin(w / 3) * 5;
+        writing = true;
+      } else if (s.type === "flourish") {
+        const pt = fl.getPointAtLength(flLen * p);
+        x = pt.x; y = pt.y; ang = WRITE_ANG + Math.sin(p * 20) * 4; writing = true;
+      } else if (s.type === "dot") {
+        x = s.at.x; y = s.at.y + Math.sin(Math.PI * p) * 4; ang = WRITE_ANG;
+      }
+      tip.setAttribute("opacity", writing ? .55 : 0);
       place(x, y, ang);
       raf = requestAnimationFrame(tick);
     }
-    cur = { ...REST };
     raf = requestAnimationFrame(tick);
   }
 
