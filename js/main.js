@@ -6,6 +6,8 @@ let lang = "fa";
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString(lang === "fa" ? "fa-IR" : "en-US").replace(/[٬,]/g, "");
 const img = i => `images/thumb${(i % 8) + 1}.svg`;
+// تصویر موضوعی هر کارت (CARD_IMAGES در i18n.js)، وگرنه تصویر عمومی
+const cardImg = (key, i, fallback) => (CARD_IMAGES[key] && CARD_IMAGES[key][i] ? `images/cards/${CARD_IMAGES[key][i]}.svg?v=1` : img(fallback));
 
 // ---------- انیمیشن ورود ----------
 const io = new IntersectionObserver(entries => {
@@ -50,7 +52,7 @@ function renderCards() {
         : grid.dataset.cards === "partners" && PARTNER_LOGOS[i]
         ? `<div class="card__logos">${PARTNER_LOGOS[i].map(f =>
              `<img src="images/partners/${f}" alt="${t}" loading="lazy">`).join("")}</div>`
-        : `<img src="${img(i + gi * 3)}" alt="" loading="lazy">`;
+        : `<img src="${cardImg(grid.dataset.cards, i, i + gi * 3)}" alt="" loading="lazy">`;
       const link = href
         ? `<a href="${href}" class="more"${external ? ' target="_blank" rel="noopener"' : ""}>${external ? UI[lang].watch : UI[lang].more}</a>`
         : "";
@@ -73,7 +75,7 @@ function renderCards() {
     slider.innerHTML = D.media.map(([tag, t], i) => `
       <div class="media">
         <span class="media__tag">${tag}</span>
-        <img src="${img(i + 4)}" alt="" loading="lazy">
+        <img src="${cardImg("media", i, i + 4)}" alt="" loading="lazy">
         <h4>${t}</h4>
       </div>`).join("");
   }

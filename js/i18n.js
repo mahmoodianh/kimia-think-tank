@@ -203,6 +203,13 @@ const DATA = {
   }
 };
 
+// تصویر هر کارت (به ترتیب همان کارت‌ها در DATA، برای هر دو زبان). خالی = تصویر پیش‌فرض یا ویدئو.
+const CARD_IMAGES = {
+  events: ["", "ev-conference", "ev-panel-offline", "ev-workshop", "ev-results"],
+  pubs: ["ac-pv", "ac-darooyari", "ac-offline", "ac-insulin", "ac-diya"],
+  media: ["md-podcast-pv", "md-video-diya", "md-infographic", "md-podcast-pharmacy", "md-video-talk"]
+};
+
 // =====================================================================
 //  انتشارات (صفحه اصلی، بخش «انتشارات»)
 //  هر گزارش: کاور (images/publications) + عنوان + متن خلاصه/مقدمه (هر پاراگراف یک رشته) + پانویس‌ها
