@@ -5,28 +5,20 @@
   if (!box) return;
 
   const SIGN = {
-    fa: { text: "کیمیا", font: "'Noto Nastaliq Urdu', 'Vazirmatn', serif", size: 92, weight: "700", baseline: 250 },
-    en: { text: "Kimia", font: "'Great Vibes', 'Dancing Script', cursive", size: 150, weight: "400", baseline: 262 }
+    fa: { text: "کیمیا", font: "'Noto Nastaliq Urdu', 'Vazirmatn', serif", size: 74, weight: "700", baseline: 245 },
+    en: { text: "Kimia", font: "'Great Vibes', 'Dancing Script', cursive", size: 122, weight: "400", baseline: 255 }
   };
-  const SPEED = 70;             // px per second while signing
-  const PEN_SCALE = 1.08;       // size of the pen
-  const MAX_W = 330;            // widest the signature may be
+  const SPEED = 95;             // px per second along the strokes while signing
+  const PEN_H = 150;            // height of the pen
+  const MAX_W = 280;            // widest the signature may be
+  // the pen is the logo itself (images/logo.png, 179x419); its nib tip is at pixel (84.3, 412)
+  const LOGO = { src: "images/logo.png", w: 179, h: 419, tipX: 84.3, tipY: 412 };
   const NS = "http://www.w3.org/2000/svg";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const PEN = `
-    <g stroke="#eaf6f5" stroke-width="2.6" stroke-linejoin="round">
-      <path d="M0 0L-27 -52Q-31 -62 -25 -74L-23 -86H0Z" fill="#6cc5bf" stroke="none"/>
-      <path d="M0 0L27 -52Q31 -62 25 -74L23 -86H0Z" fill="#3e9f99" stroke="none"/>
-      <path d="M0 0L-27 -52Q-31 -62 -25 -74L-23 -86H23L25 -74Q31 -62 27 -52Z" fill="none"/>
-      <path d="M0 -3V-40" stroke="#f4fbfa" stroke-width="2.4"/>
-      <ellipse cx="0" cy="-48" rx="5.5" ry="8" fill="#f4fbfa" stroke="none"/>
-      <rect x="-25" y="-98" width="50" height="7" rx="2" fill="#6cc5bf"/>
-      <path d="M0 -103H-25V-160A25 25 0 0 1 0 -185Z" fill="#6cc5bf" stroke="none"/>
-      <path d="M0 -103H25V-160A25 25 0 0 0 0 -185Z" fill="#2f4a52" stroke="none"/>
-      <path d="M-25 -103V-160A25 25 0 0 1 25 -160V-103Z" fill="none"/>
-      <path d="M-16 -110V-158A16 16 0 0 1 -6 -173" stroke="#fff" stroke-opacity=".85" stroke-width="4" fill="none" stroke-linecap="round"/>
-    </g>`;
+  const k = PEN_H / LOGO.h;
+  const PEN = `<image href="${LOGO.src}" width="${(LOGO.w * k).toFixed(1)}" height="${PEN_H}"
+    x="${(-LOGO.tipX * k).toFixed(1)}" y="${(-LOGO.tipY * k).toFixed(1)}"/>`;
 
   let raf = 0, runId = 0;
 
@@ -36,7 +28,13 @@
   <radialGradient id="hHalo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#6cc5bf" stop-opacity=".22"/><stop offset="1" stop-color="#6cc5bf" stop-opacity="0"/></radialGradient>
   <linearGradient id="hSign" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9fbf7"/><stop offset=".5" stop-color="#8ee0d8"/><stop offset="1" stop-color="#3fb0a8"/></linearGradient>
   <filter id="hGlow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  <filter id="hShadow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="8" dy="12" stdDeviation="8" flood-color="#0b1a1e" flood-opacity=".45"/></filter>
+  <!-- light outline around the logo (so its navy parts stand out on the dark header) + soft shadow -->
+  <filter id="hShadow" x="-50%" y="-50%" width="200%" height="200%">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="grow"/>
+    <feFlood flood-color="#eaf6f5"/><feComposite in2="grow" operator="in" result="outline"/>
+    <feDropShadow in="grow" dx="7" dy="11" stdDeviation="7" flood-color="#0b1a1e" flood-opacity=".45" result="shadow"/>
+    <feMerge><feMergeNode in="shadow"/><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
   <clipPath id="hClip"><rect/></clipPath>
 </defs>
 <ellipse cx="250" cy="225" rx="230" ry="180" fill="url(#hHalo)"/>
@@ -48,10 +46,68 @@
   </g>
   <g class="pen">
     <circle class="tip" r="7" fill="#8ee0d8" opacity="0"/>
-    <g filter="url(#hShadow)"><g class="tilt"><g transform="scale(${PEN_SCALE})">${PEN}</g></g></g>
+    <g filter="url(#hShadow)"><g class="tilt">${PEN}</g></g>
   </g>
 </g>
 </svg>`;
+
+  // Follow the signature's ink: for every column (in writing order) pick the ink run closest to the
+  // previous one, go up and down tall strokes, and return a path the nib can travel at constant speed.
+  function traceStrokes(S, size, b, rtl) {
+    const K = 3, pad = 12;
+    const cv = document.createElement("canvas");
+    cv.width = Math.ceil((b.width + pad * 2) * K); cv.height = Math.ceil((b.height + pad * 2) * K);
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    ctx.setTransform(K, 0, 0, K, -(b.x - pad) * K, -(b.y - pad) * K);
+    ctx.font = `${S.weight} ${size}px ${S.font}`;
+    ctx.textAlign = "center";
+    ctx.direction = rtl ? "rtl" : "ltr";
+    ctx.fillText(S.text, 250, S.baseline);
+    const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    const runsAt = cx => {
+      const runs = []; let top = -1;
+      for (let y = 0; y <= cv.height; y++) {
+        const ink = y < cv.height && data[(y * cv.width + cx) * 4 + 3] > 110;
+        if (ink && top < 0) top = y;
+        if (!ink && top >= 0) { runs.push([top / K + b.y - pad, y / K + b.y - pad]); top = -1; }
+      }
+      return runs;
+    };
+    const pts = [];
+    let prevY = null, prevLen = 0;
+    const tall = b.height * .32;
+    for (let i = 0; i < cv.width; i += K) {
+      const cx = rtl ? cv.width - 1 - i : i;
+      const runs = runsAt(cx);
+      if (!runs.length) continue;
+      const x = cx / K + b.x - pad;
+      const run = prevY == null
+        ? runs.reduce((m, r) => (r[1] - r[0] > m[1] - m[0] ? r : m))
+        : runs.reduce((m, r) => (Math.abs((r[0] + r[1]) / 2 - prevY) < Math.abs((m[0] + m[1]) / 2 - prevY) ? r : m));
+      const len = run[1] - run[0], mid = (run[0] + run[1]) / 2;
+      if (len > tall && prevLen <= tall) { // a tall stroke starts: run the nib up it and back
+        pts.push({ x, y: run[1] - 3 }, { x, y: run[0] + 3 }, { x, y: mid });
+      } else pts.push({ x, y: mid });
+      prevY = mid; prevLen = len;
+    }
+    if (pts.length < 2) pts.push({ x: rtl ? b.x : b.x + b.width, y: b.y + b.height * .6 }, { x: rtl ? b.x : b.x + b.width, y: b.y + b.height * .6 });
+    // smooth the small jitter
+    const sm = pts.map((p, i) => {
+      const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)];
+      return { x: p.x, y: (a.y + 2 * p.y + c.y) / 4 };
+    });
+    const cum = [0];
+    for (let i = 1; i < sm.length; i++) cum.push(cum[i - 1] + Math.hypot(sm[i].x - sm[i - 1].x, sm[i].y - sm[i - 1].y));
+    const len = cum[cum.length - 1] || 1;
+    const at = p => {
+      const d = p * len;
+      let i = 1;
+      while (i < cum.length - 1 && cum[i] < d) i++;
+      const f = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
+      return { x: sm[i - 1].x + (sm[i].x - sm[i - 1].x) * f, y: sm[i - 1].y + (sm[i].y - sm[i - 1].y) * f };
+    };
+    return { pts: sm, len, at };
+  }
 
   function start() {
     cancelAnimationFrame(raf);
@@ -93,6 +149,9 @@
     const dot = q(".dot");
     dot.setAttribute("cx", dotAt.x); dot.setAttribute("cy", dotAt.y);
 
+    // --- where the ink really is: draw the name on a hidden canvas and follow its strokes column by column ---
+    const stroke = traceStrokes(S, sg.getAttribute("font-size"), b, rtl);
+
     const clip = svg.querySelector("#hClip rect");
     clip.setAttribute("y", b.y - 30); clip.setAttribute("height", b.height + 60); clip.setAttribute("width", 0);
     clip.setAttribute("x", rtl ? x1 + 8 : x0 - 8);
@@ -109,8 +168,8 @@
     const lift = to => { const dist = Math.hypot(to.x - cur.x, to.y - cur.y); segs.push({ type: "lift", from: cur, to, dur: .35 + dist / 480 }); cur = to; };
     const wait = dur => segs.push({ type: "wait", dur });
     wait(.7);
-    lift({ x: rtl ? x1 : x0, y: b.y + b.height * .6 });
-    segs.push({ type: "write", dur: b.width / SPEED });
+    lift(stroke.pts[0]);
+    segs.push({ type: "write", dur: stroke.len / SPEED });
     lift(fl.getPointAtLength(0));
     segs.push({ type: "flourish", dur: flLen / (SPEED * 2.6) });
     cur = endPt;
@@ -152,7 +211,7 @@
       let inkOpacity = 1;
       for (const s of segs) {
         const p = prog(s);
-        if (s.type === "write") setReveal(p);
+        if (s.type === "write") setReveal(p <= 0 ? 0 : p >= 1 ? 1 : Math.min(1, Math.abs(stroke.at(p).x - (rtl ? x1 : x0)) / b.width + .03));
         else if (s.type === "flourish") {
           fl.setAttribute("stroke-dashoffset", (flLen * (1 - p)).toFixed(1));
           fl.setAttribute("opacity", t > s.t0 ? 1 : 0);
@@ -172,11 +231,9 @@
         const a0 = s.from === REST ? REST_ANG : WRITE_ANG, a1 = s.to === REST ? REST_ANG : WRITE_ANG;
         ang = a0 + (a1 - a0) * e;
       } else if (s.type === "write") {
-        const w = b.width * p;
-        x = rtl ? x1 - w : x0 + w;
-        // up and down strokes as the letters are formed
-        y = b.y + b.height * (.56 + .24 * Math.sin(w / 6) + .08 * Math.sin(w / 2.3));
-        ang = WRITE_ANG + Math.sin(w / 4) * 5;
+        const pt = stroke.at(p);
+        x = pt.x; y = pt.y;
+        ang = WRITE_ANG + Math.sin(p * 40) * 3;
         writing = true;
       } else if (s.type === "flourish") {
         const pt = fl.getPointAtLength(flLen * p);
@@ -194,8 +251,8 @@
   // wait for the signature fonts so the name is measured in its real shape
   const fontsReady = () => Promise.race([
     Promise.all([
-      document.fonts.load("700 92px 'Noto Nastaliq Urdu'", "کیمیا"),
-      document.fonts.load("400 150px 'Great Vibes'", "Kimia")
+      document.fonts.load("700 74px 'Noto Nastaliq Urdu'", "کیمیا"),
+      document.fonts.load("400 122px 'Great Vibes'", "Kimia")
     ]),
     new Promise(r => setTimeout(r, 2500))
   ]).catch(() => {});

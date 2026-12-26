@@ -333,7 +333,8 @@ const PUBLICATIONS = {
 // برای «سازمان‌های بیمه‌گر» دو لوگو کنار هم نمایش داده می‌شود.
 const PARTNER_LOGOS = [
   ["fda.png"],               // سازمان غذا و دارو
-  ["moh.png"],               // وزارت بهداشت
+  [{ photo: "moh-building.jpg", pos: "52% 40%",   // وزارت بهداشت: عکس ساختمان وزارتخانه
+     credit: "Photo: Rizorius, CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Ministry_of_Health_and_Medical_Education_in_Iran.jpg" }],
   ["judiciary.png"],         // قوه قضاییه
   ["lmo.png"],               // سازمان پزشکی قانونی
   ["ihio.png", "tamin.png"]  // بیمه سلامت + تأمین اجتماعی

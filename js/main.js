@@ -49,6 +49,9 @@ function renderCards() {
                      allow="autoplay; fullscreen; picture-in-picture"></iframe>
              <span class="card__badge">▶ ${UI[lang].video}</span>
            </div>`
+        : grid.dataset.cards === "partners" && PARTNER_LOGOS[i]?.[0]?.photo
+        ? (ph => `<div class="card__photo"><img src="images/partners/${ph.photo}" alt="${t}" loading="lazy" style="object-position:${ph.pos || "center"}">
+             <a class="card__credit" href="${ph.url}" target="_blank" rel="noopener">${ph.credit}</a></div>`)(PARTNER_LOGOS[i][0])
         : grid.dataset.cards === "partners" && PARTNER_LOGOS[i]
         ? `<div class="card__logos">${PARTNER_LOGOS[i].map(f =>
              `<img src="images/partners/${f}" alt="${t}" loading="lazy">`).join("")}</div>`
