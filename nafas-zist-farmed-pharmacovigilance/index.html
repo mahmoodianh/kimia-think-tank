@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <title>گانت چارت فارماکوویژیلانس</title>
-<meta name="claude:search" content="Persian right-to-left Gantt chart for setting up a pharmacovigilance system in a drug manufacturing company, mapped to EMA GVP modules. Change the start date, the number of working days per week or any task's duration and all dependent dates and the critical path are recalculated; switch between grouping by topic and a month-by-month chronological order, switch between buying the safety database and building it in-house with AI, edit the rial cost estimate of each task, tick tasks as done and copy the plan to Excel. White and ultramarine project schedule with Jalali dates.">
+<meta name="claude:search" content="Persian right-to-left Gantt chart for setting up a pharmacovigilance system in a drug manufacturing company, mapped to EMA GVP modules. Change the start date, the number of working days per week or any task's duration and all dependent dates and the critical path are recalculated; switch between grouping by topic and a month-by-month chronological order, tick tasks as done and copy the plan to Excel. White and ultramarine project schedule with Jalali dates.">
 <meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
 <style>
@@ -47,23 +47,13 @@ button{cursor:pointer}button[aria-pressed=true]{background:var(--blue);color:var
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:32px 56px}
 table{border-collapse:collapse;width:100%}td,th{text-align:start;padding:9px 0 9px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut)}
 ul{margin:0;padding-inline-start:20px}li{margin-bottom:8px}a{color:var(--blue)}
-input[type=number]{width:130px}.cmp{max-width:860px;margin-bottom:26px}.cmp .on{color:var(--blue);font-weight:800}
-.ph .nm small{font-weight:400}
 .low{background:var(--pan)}
 </style></head><body>
 <header class="band top"><h1>راه‌اندازی سیستم فارماکوویژیلانس</h1>
 <p>برنامهٔ پیشنهادی برای یک شرکت تولیدکنندهٔ دارو، بر پایهٔ ماژول‌های GVP آژانس دارویی اروپا. تاریخ‌ها از تاریخ شروع، مدت کارها و پیش‌نیازها محاسبه می‌شوند.</p>
 <div class="fig" id="fig" aria-live="polite"></div></header>
 <main>
-<section class="band"><h2>نرم‌افزار را بخریم یا داخل شرکت بسازیم؟</h2>
-<div role="group" aria-label="روش تهیهٔ نرم‌افزار" class="seg" style="margin-bottom:12px"><button id="mb">خرید از بیرون شرکت</button><button id="ma">ساخت داخلی با هوش مصنوعی</button></div>
-<div class="cmp"><table><thead><tr><th>مقایسه</th><th>خرید</th><th>ساخت داخلی</th></tr></thead><tbody id="cmp"></tbody></table></div>
-<h2>فرض‌های هزینه</h2>
-<div class="bar"><div><label for="ce">هر نفر-روز کارشناس (میلیون ریال)</label><br><input type="number" id="ce" min="0" step="any"></div>
-<div><label for="cv">هر نفر-روز برنامه‌نویس (میلیون ریال)</label><br><input type="number" id="cv" min="0" step="any"></div>
-<div><label for="cu">نرخ دلار (ریال)</label><br><input type="number" id="cu" min="0" step="any"></div>
-<div><label for="ck">ذخیرهٔ احتیاطی (٪)</label><br><input type="number" id="ck" min="0" step="any"></div></div>
-<h2>گانت چارت</h2><div class="bar">
+<section class="band"><div class="bar">
 <div><label for="sd">شروع پروژه: روز</label><br><select id="sd"></select></div>
 <div><label for="sm">ماه</label><br><select id="sm"></select></div>
 <div><label for="sy">سال</label><br><select id="sy"></select></div>
@@ -72,23 +62,8 @@ input[type=number]{width:130px}.cmp{max-width:860px;margin-bottom:26px}.cmp .on{
 <button id="crit" aria-pressed="false">فقط مسیر بحرانی</button>
 <button id="copy">کپی برای اکسل</button><button id="reset">بازگشت به برنامهٔ اولیه</button></div>
 <div class="key"><span><i style="background:var(--blue)"></i>مسیر بحرانی: هر تأخیر، پایان پروژه را عقب می‌برد</span><span><i style="background:var(--soft)"></i>دارای شناوری</span><span><i style="background:var(--ink);width:12px;transform:rotate(45deg)"></i>نقطهٔ تصمیم یا تحویل</span><span><i style="background:var(--pan);border:1px solid var(--line)"></i>تعطیلات نوروز</span></div>
-<p id="msg" role="status" style="font-size:14px">برای دیدن خروجی و پیش‌نیاز یا تغییر مدت و هزینه، روی نام هر کار بزنید.</p>
+<p id="msg" role="status" style="font-size:14px">برای دیدن خروجی، پیش‌نیاز و تغییر مدت، روی نام هر کار بزنید.</p>
 <div class="wrap" tabindex="0" role="region" aria-label="گانت چارت"><div class="in" id="g"></div></div></section>
-<section class="band"><div class="two"><div><h2>هزینه‌ها چگونه برآورد شده‌اند</h2><ul>
-<li>هزینهٔ هر کار = نفر-روز × نرخ روزانه + هزینهٔ مستقیم ریالی + هزینهٔ ارزی × نرخ دلار. ذخیرهٔ احتیاطی فقط به جمع کل اضافه می‌شود.</li>
-<li>نفر-روز و هزینه‌های مستقیم برآورد اولیه‌اند، نه قیمت استعلام‌شده. دقت تصمیم به استعلام واقعی بستگی دارد.</li>
-<li><strong>نامطمئن‌ترین ارقام:</strong> مجوز سال اول سامانه (۲۰ میلیارد ریال)، استقرار فروشنده (۵ میلیارد ریال) و اشتراک MedDRA (۲۰۰۰ دلار) فرضی‌اند. تعرفهٔ MedDRA به درآمد شرکت بستگی دارد و شرکت‌های کوچک ممکن است معاف شوند.</li>
-<li>نرخ کارشناس با حقوق ماهانهٔ حدود ۶۰۰ میلیون ریال و نرخ برنامه‌نویس با حدود ۱ میلیارد ریال، ضریب ۱٫۴۵ برای بیمه و مزایا و ۲۲ روز کاری در ماه حساب شده است.</li>
-<li>تغییر مدت یک کار هزینه‌اش را عوض نمی‌کند؛ نفر-روز را جدا اصلاح کنید.</li>
-<li>تورم، حقوق کارکنان جدید بیرون از کارهای این برنامه و هزینه‌های پس از پروژه (تمدید مجوز یا نگهداری نرم‌افزار داخلی) در جمع نیامده‌اند.</li></ul>
-<p>مبنای نرخ‌ها: <a href="https://snn.ir/fa/news/1511966/%D9%82%DB%8C%D9%85%D8%AA-%D8%AF%D9%84%D8%A7%D8%B1-%D8%A7%D9%85%D8%B1%D9%88%D8%B2-6-%D8%AF%DB%8C-1405-%D8%AF%D9%84%D8%A7%D8%B1-%D9%88%D8%A7%D8%B1%D8%AF-%DA%A9%D8%A7%D9%86%D8%A7%D9%84-287-%D9%87%D8%B2%D8%A7%D8%B1-%D8%AA%D9%88%D9%85%D8%A7%D9%86-%D8%B4%D8%AF">دلار آزاد، ۶ دی ۱۴۰۵</a>، <a href="https://blog.faradars.org/حقوق-برنامه-نویس-در-ایران-و-جهان/">بازهٔ حقوق برنامه‌نویس، فرادرس</a></p></div>
-<div><h2>شرط‌های ساخت داخلی با هوش مصنوعی</h2><ul>
-<li>هوش مصنوعی نوشتن کد را سریع‌تر می‌کند، اما نیازمندی‌ها، بازبینی و اعتبارسنجی را حذف نمی‌کند. نرم‌افزار سفارشی در GAMP 5 گروه ۵ است و سنگین‌ترین اعتبارسنجی را می‌خواهد.</li>
-<li>دادهٔ واقعی بیمار و گزارش‌دهنده وارد سرویس هوش مصنوعی بیرونی نشود؛ توسعه و آزمون با دادهٔ ساختگی انجام شود.</li>
-<li>هر کد تولیدشده را یک برنامه‌نویس بازبینی و تأیید کند و سابقه‌اش بماند.</li>
-<li>ردپای ممیزی، سطح دسترسی، پشتیبان‌گیری و بازیابی از ابتدا در طراحی باشند.</li>
-<li>ارزیابی پزشکی و رابطهٔ علیتی با انسان بماند.</li>
-<li>نگهداری به یک نفر وابسته نباشد و دسترسی پایدار و مجاز به سرویس هوش مصنوعی پیش از شروع بررسی شود.</li></ul></div></div></section>
 <section class="band low"><div class="two"><div><h2>معیارهای پذیرش پیش از شروع رسمی</h2>
 <table><thead><tr><th>موضوع</th><th>حد پذیرش پیشنهادی</th></tr></thead><tbody>
 <tr><td>پوشش مسئول فارماکوویژیلانس</td><td>مسئول و جانشین منصوب، تماس شبانه‌روزی آزموده</td></tr>
@@ -102,7 +77,7 @@ input[type=number]{width:130px}.cmp{max-width:860px;margin-bottom:26px}.cmp .on{
 <ul><li>عارضهٔ جدی: حداکثر ۱۵ روز تقویمی</li><li>عارضهٔ غیرجدی: حداکثر ۹۰ روز تقویمی</li><li>حداقل اطلاعات معتبر: گزارش‌دهندهٔ قابل شناسایی، بیمار قابل شناسایی، داروی مشکوک و عارضهٔ مشکوک</li></ul>
 <p><strong>مهلت قانونی شما را ضابطهٔ سازمان غذا و دارو تعیین می‌کند.</strong> متن رسمی و به‌روز آن هنگام تهیهٔ این برنامه پیدا نشد؛ کار «گردآوری الزامات» برای همین در ابتدای مسیر آمده است.</p></div></div></section>
 <section class="band"><div class="two"><div><h2>فرض‌های زمان‌بندی</h2><ul>
-<li>شرکت متوسط، بدون واحد فارماکوویژیلانس فعال.</li>
+<li>شرکت متوسط، بدون واحد فارماکوویژیلانس فعال، با سامانهٔ خریداری‌شده (نه ساخت داخلی).</li>
 <li>هفتهٔ کاری: <span id="wt"></span>؛ ۲۹ اسفند تا ۱۳ فروردین، ۱۴ و ۱۵ خرداد و ۲۲ بهمن تعطیل حساب شده‌اند.</li>
 <li>تعطیلات قمری لحاظ نشده‌اند؛ برای آن‌ها چند روز ذخیره در نظر بگیرید.</li>
 <li>مدت‌ها برآورد برنامه‌ریزی‌اند، نه الزام GVP. بیشترین عدم قطعیت در استخدام، خرید سامانه و امضای قرارداد با شرکاست.</li>
@@ -169,28 +144,6 @@ const T=[
 ["H7","بازرسی شبیه‌سازی‌شده",5,["H6"],"تضمین کیفیت یا مشاور","III","گزارش آمادگی بازرسی",0],
 ["H8","بازنگری مدیریت و خاتمهٔ پروژه",3,["H7","H4","H2","H3"],"مدیرعامل","I","تحویل به بهره‌برداری عادی",1]
 ];
-// in-house build with AI: replaces every D task except D4
-const TA=[
-["D1","نیازمندی‌ها (URS)، مشخصات و تحلیل ریسک نرم‌افزار",15,["A5"],"مسئول PV و فناوری اطلاعات","I، VI","URS، مشخصات عملکردی و ارزیابی ریسک",0],
-["D2","معماری، محیط امن توسعه و ضوابط کار با هوش مصنوعی",10,["D1"],"فناوری اطلاعات","I","سند معماری و ضوابط محرمانگی",0],
-["D3","ساخت هستهٔ نرم‌افزار: ثبت گزارش، گردش کار و مهلت‌ها",30,["D2"],"تیم توسعهٔ داخلی","VI","نسخهٔ قابل آزمون",0],
-["D8","ردپای ممیزی، دسترسی‌ها، گزارش‌ها و خروجی E2B(R3)",20,["D3"],"تیم توسعهٔ داخلی","I، VI","نسخهٔ کامل",0],
-["D9","بازبینی انسانی کد و آزمون امنیت",10,["D8"],"فناوری اطلاعات و ارزیاب مستقل","I","گزارش بازبینی و آزمون نفوذ",0],
-["D5","مجوز MedDRA و قواعد کدگذاری",10,["D2"],"مسئول فارماکوویژیلانس","VI","مجوز و راهنمای کدگذاری",0],
-["D6","اعتبارسنجی نرم‌افزار سفارشی (IQ/OQ/PQ)",25,["D9","D5","C3"],"تضمین کیفیت و فناوری اطلاعات","I، VI","گزارش اعتبارسنجی و ماتریس ردیابی",0],
-["D7","انتقال گزارش‌های پیشین و آزمون پذیرش",10,["D6"],"مسئول فارماکوویژیلانس","VI","صورت‌جلسهٔ تحویل سامانه",1]
-];
-// cost inputs: [expert person-days, developer person-days, direct million rial, USD]
-const CO={A1:[6],A2:[12],A3:[10],A4:[20],A5:[4],B1:[8],B2:[3],B3:[8],B4:[15,0,500],B5:[4],B6:[4,0,300],
-C1:[6],C2:[7],C3:[25],C4:[15],C5:[18],C6:[12],C7:[18],C8:[20],C9:[25],C10:[12],
-D1:[15,5],D2:[15,0,20000],D3:[10,15,5000],D4:[8,6,400],D5:[8,0,0,2000],D6:[30,8,2000],D7:[15,5],
-E1:[8],E2:[30],E3:[6],E4:[8,0,500],E5:[5],F1:[12],F2:[20,0,1500],F3:[40,0,500],F4:[6],
-G1:[30],G2:[15,5],G3:[4],G4:[3],H1:[45],H2:[45],H3:[8],H4:[20],H5:[15],H6:[25],H7:[10,0,3000],H8:[4]};
-const CA={D1:[20,10],D2:[5,12,3000],D3:[10,60,0,1500],D8:[5,40],D9:[3,15,2500],D5:[8,0,0,2000],D6:[30,20],D7:[15,8]};
-const CF=['نفر-روز کارشناس','نفر-روز برنامه‌نویس','هزینهٔ مستقیم (میلیون ریال)','هزینهٔ ارزی (دلار)'];
-const tasks=m=>{if(m!=='a')return T;const i=T.findIndex(t=>t[0]==='D1');return[...T.slice(0,i),...TA,...T.slice(i).filter(t=>t[0]==='D4'||t[0][0]!=='D')]};
-// edits to a task that differs between the two routes are kept per route
-const key=(id,m)=>m==='a'&&CA[id]?id+'@a':id;
 const D=864e5,$=i=>document.getElementById(i),M=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 const fa=n=>Number(n).toLocaleString('fa-IR',{useGrouping:false});
 const F=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'}),C={};
@@ -203,17 +156,13 @@ const nz=(m,d)=>(m===12&&d>=29)||(m===1&&d<=13);
 const WD=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'],wk=()=>S.w>=1&&S.w<=7?Math.round(S.w):5;
 const wn=n=>n===1?'فقط شنبه':n===7?'همهٔ روزها':WD[0]+' تا '+WD[n-1];
 const off=t=>{const w=(new Date(t).getUTCDay()+1)%7,[,m,d]=J(t);return w>=wk()||nz(m,d)||(m===11&&d===22)||(m===3&&(d===14||d===15))};
-const base=()=>({s:[1405,11,3],dur:{},done:[],w:5,sw:'b',co:{},c:{e:40,v:65,u:2870000,k:20}}),K='pv-gantt-1';
+const base=()=>({s:[1405,11,3],dur:{},done:[],w:5}),K='pv-gantt-1';
 let S=base(),open=null,only=false,R;
 const good=x=>x&&Array.isArray(x.s)&&x.s.length===3&&x.s.every(Number.isInteger)&&x.dur&&Array.isArray(x.done);
-const full=x=>({...base(),...x,c:{...base().c,...x.c}});
-try{const x=JSON.parse(localStorage.getItem(K));if(good(x))S=full(x)}catch{}
+try{const x=JSON.parse(localStorage.getItem(K));if(good(x))S=x}catch{}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}};
-const money=c=>c>=1e9?(c/1e9).toLocaleString('fa-IR',{maximumFractionDigits:1})+' میلیارد ریال':Math.round(c/1e6).toLocaleString('fa-IR')+' میلیون ریال';
-const sum=q=>q.reduce((a,t)=>a+t.cost,0),total=o=>sum(o)*(1+S.c.k/100);
-const cin=(id,m)=>{const k=key(id,m),b=m==='a'&&CA[id]||CO[id];return[0,1,2,3].map(i=>S.co[k]?.[i]??b[i]??0)};
-function plan(mode=S.sw){
- const r={},o=tasks(mode).map(t=>({id:t[0],n:t[1],d:S.dur[key(t[0],mode)]||t[2],p:t[3],w:t[4],g:t[5],x:t[6],m:t[7],ci:cin(t[0],mode)}));o.forEach(t=>{r[t.id]=t;const[e,v,q,u]=t.ci;t.cost=(e*S.c.e+v*S.c.v+q)*1e6+u*S.c.u});
+function plan(){
+ const r={},o=T.map(t=>({id:t[0],n:t[1],d:S.dur[t[0]]||t[2],p:t[3],w:t[4],g:t[5],x:t[6],m:t[7]}));o.forEach(t=>r[t.id]=t);
  const es=t=>t.a??(t.a=Math.max(0,...t.p.map(p=>es(r[p])+r[p].d)));o.forEach(es);
  const end=Math.max(...o.map(t=>t.a+t.d)),lf=t=>t.l??(t.l=Math.min(end,...o.filter(q=>q.p.includes(t.id)).map(q=>lf(q)-q.d)));o.forEach(lf);
  const wd=[];for(let t=G(...S.s);wd.length<end;t+=D)if(!off(t))wd.push(t);
@@ -228,13 +177,10 @@ function groups(o){
  return[...m].map(([k,q])=>[k+' · '+fa(q.length)+' کار',q]);
 }
 function draw(){
- const pb=plan('b'),pa=plan('a'),ds=p=>sum(p.o.filter(t=>t.id[0]==='D')),ai=S.sw==='a';
- $('mb').setAttribute('aria-pressed',!ai);$('ma').setAttribute('aria-pressed',ai);
- $('cmp').innerHTML=[['شروع رسمی سیستم',p=>js(p.r.G4.s)],['پایان پروژه',p=>js(p.r.H8.e)],['هزینهٔ فاز سامانه',p=>money(ds(p))],['هزینهٔ کل با '+S.c.k.toLocaleString('fa-IR')+'٪ ذخیره',p=>money(total(p.o))]].map(([n,g])=>`<tr><td>${n}</td><td class="${ai?'':'on'}">${g(pb)}</td><td class="${ai?'on':''}">${g(pa)}</td></tr>`).join('');
  $('wt').textContent=wn(wk());$('vp').setAttribute('aria-pressed',S.view!=='t');$('vt').setAttribute('aria-pressed',S.view==='t');
  R=plan();const{o,r,t0,t1}=R,W=t1-t0,pc=t=>(t-t0)/W*100,long=W>400*D,en=long?js:sh;
  $('g').style.minWidth=`max(100%,calc(var(--n) + ${Math.max(820,Math.round(W/D*2.8))}px))`;
- $('fig').innerHTML=[['شروع پروژه',js(t0)],['شروع رسمی سیستم',js(r.G4.s)],['پایان پروژه',js(r.H8.e)],['مدت کل',fa(Math.ceil(W/D/7))+' هفته'],['برآورد هزینه با ذخیره',money(total(o))],['انجام‌شده',fa(o.filter(t=>S.done.includes(t.id)).length)+' از '+fa(o.length)+' کار']].map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('');
+ $('fig').innerHTML=[['شروع پروژه',js(t0)],['شروع رسمی سیستم',js(r.G4.s)],['پایان پروژه',js(r.H8.e)],['مدت کل',fa(Math.ceil(W/D/7))+' هفته'],['انجام‌شده',fa(S.done.length)+' از '+fa(o.length)+' کار']].map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('');
  let gr='',z=null;for(let t=t0;t<=t1;t+=D){const[y,m,d]=J(t);
   if(nz(m,d)&&z===null)z=t;if(z!==null&&(!nz(m,d)||t>=t1)){gr=`<i class="off" style="inset-inline-start:${pc(z)}%;width:${pc(t)-pc(z)}%"></i>`+gr;z=null}
   if((d===1||t===t0)&&t<t1-12*D&&!(t===t0&&d>20))gr+=`<i style="inset-inline-start:${pc(t)}%"><span>${M[m-1]}${m===1||t===t0?' '+fa(y):''}</span></i>`}
@@ -242,10 +188,10 @@ function draw(){
  const bar=(a,b,c)=>`<i class="${c}" style="inset-inline-start:${pc(a)}%;width:${pc(b+D)-pc(a)}%"></i>`;
  $('g').innerHTML=`<div class="grid">${gr}</div><div class="r head"><div class="nm"></div></div>`+groups(o.filter(t=>!only||!t.f)).map(([k,q])=>{
   const a=Math.min(...q.map(t=>t.s)),b=Math.max(...q.map(t=>t.e));
-  return`<div class="r ph"><div class="nm">${k}<small>${money(sum(q))}</small></div><div class="tl">${S.view==='t'?'':bar(a,b,'')}</div></div>`+q.map(t=>`<div class="r"><div class="nm ${S.done.includes(t.id)?'done':''}"><input type="checkbox" id="k${t.id}" data-k="${t.id}" aria-label="انجام شد: ${t.n}" ${S.done.includes(t.id)?'checked':''}><button id="b${t.id}" data-o="${t.id}" aria-expanded="${open===t.id}">${t.n}<small>${t.d===1?en(t.s):sh(t.s)+' تا '+en(t.e)} · ${fa(t.d)} روز کاری · ${money(t.cost)}${S.view==='t'?' · '+P[t.id[0]]:''}</small></button></div><div class="tl">${t.m?`<i class="m" style="inset-inline-start:calc(${pc(t.e+D)}% - 18px)"></i>`+(t.d>1?bar(t.s,t.e-D,t.f?'':'c'):''):bar(t.s,t.e,t.f?'':'c')}</div></div>`+(open===t.id?`<div class="det"><div><b>خروجی</b>${t.x}</div><div><b>مسئول اجرا</b>${t.w}</div><div><b>ماژول GVP</b>${t.g}</div><div><b>پیش‌نیازها</b>${t.p.map(p=>r[p].n).join('؛ ')||'ندارد'}</div><div><b>شناوری</b>${t.f?fa(t.f)+' روز کاری':'ندارد (بحرانی)'}</div><div><label for="d${t.id}">مدت (روز کاری)</label><br><input type="number" id="d${t.id}" data-d="${t.id}" min="1" max="200" value="${t.d}"></div>${CF.map((c,i)=>`<div><label for="c${t.id}-${i}">${c}</label><br><input type="number" id="c${t.id}-${i}" data-c="${t.id}" data-i="${i}" min="0" step="any" value="${t.ci[i]}"></div>`).join('')}<div><b>هزینهٔ این کار</b>${money(t.cost)}</div></div>`:'')).join('')}).join('');
+  return`<div class="r ph"><div class="nm">${k}</div><div class="tl">${S.view==='t'?'':bar(a,b,'')}</div></div>`+q.map(t=>`<div class="r"><div class="nm ${S.done.includes(t.id)?'done':''}"><input type="checkbox" id="k${t.id}" data-k="${t.id}" aria-label="انجام شد: ${t.n}" ${S.done.includes(t.id)?'checked':''}><button id="b${t.id}" data-o="${t.id}" aria-expanded="${open===t.id}">${t.n}<small>${t.d===1?en(t.s):sh(t.s)+' تا '+en(t.e)} · ${fa(t.d)} روز کاری${S.view==='t'?' · '+P[t.id[0]]:''}</small></button></div><div class="tl">${t.m?`<i class="m" style="inset-inline-start:calc(${pc(t.e+D)}% - 18px)"></i>`+(t.d>1?bar(t.s,t.e-D,t.f?'':'c'):''):bar(t.s,t.e,t.f?'':'c')}</div></div>`+(open===t.id?`<div class="det"><div><b>خروجی</b>${t.x}</div><div><b>مسئول اجرا</b>${t.w}</div><div><b>ماژول GVP</b>${t.g}</div><div><b>پیش‌نیازها</b>${t.p.map(p=>r[p].n).join('؛ ')||'ندارد'}</div><div><b>شناوری</b>${t.f?fa(t.f)+' روز کاری':'ندارد (بحرانی)'}</div><div><label for="d${t.id}">مدت (روز کاری)</label><br><input type="number" id="d${t.id}" data-d="${t.id}" min="1" max="200" value="${t.d}"></div></div>`:'')).join('')}).join('');
 }
 const redo=id=>{save();draw();if(id)$(id)?.focus()};
-function sel(){$('sd').value=S.s[2];$('sm').value=S.s[1];$('sy').value=S.s[0];$('ww').value=wk();for(const k of'evuk')$('c'+k).value=S.c[k]}
+function sel(){$('sd').value=S.s[2];$('sm').value=S.s[1];$('sy').value=S.s[0];$('ww').value=wk()}
 $('sd').innerHTML=Array.from({length:31},(_,i)=>`<option value="${i+1}">${fa(i+1)}</option>`).join('');
 $('sm').innerHTML=M.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
 $('sy').innerHTML=[1405,1406,1407,1408].map(y=>`<option value="${y}">${fa(y)}</option>`).join('');
@@ -253,18 +199,15 @@ $('ww').innerHTML=WD.map((_,i)=>`<option value="${i+1}">${fa(i+1)} روز (${wn(
 $('ww').onchange=()=>{S.w=+$('ww').value;redo()};
 for(const i of['sd','sm','sy'])$(i).onchange=()=>{S.s=J(G(+$('sy').value,+$('sm').value,+$('sd').value)).slice();sel();redo()};
 $('g').onclick=e=>{const b=e.target.closest('[data-o]');if(b){open=open===b.dataset.o?null:b.dataset.o;redo(b.id)}};
-$('g').onchange=e=>{const{k,d,c,i}=e.target.dataset;
- if(c){const x=cin(c,S.sw);x[i]=Math.max(0,+e.target.value||0);S.co[key(c,S.sw)]=x;redo(e.target.id)}
+$('g').onchange=e=>{const{k,d}=e.target.dataset;
  if(k){S.done=S.done.filter(x=>x!==k);if(e.target.checked)S.done.push(k);redo('k'+k)}
- if(d){S.dur[key(d,S.sw)]=Math.min(200,Math.max(1,Math.round(+e.target.value)||1));redo('d'+d)}};
+ if(d){S.dur[d]=Math.min(200,Math.max(1,Math.round(+e.target.value)||1));redo('d'+d)}};
 for(const v of['p','t'])$('v'+v).onclick=()=>{S.view=v;redo()};
-for(const k of'evuk')$('c'+k).onchange=e=>{S.c[k]=Math.max(0,+e.target.value||0);sel();redo()};
-for(const m of'ba')$('m'+m).onclick=()=>{S.sw=m;open=null;redo()};
 $('crit').onclick=e=>{only=!only;e.currentTarget.setAttribute('aria-pressed',only);draw()};
-$('reset').onclick=()=>{S={...base(),done:S.done,view:S.view,sw:S.sw};sel();redo();$('msg').textContent='تاریخ شروع، روزهای کاری، مدت‌ها و هزینه‌ها به برنامهٔ اولیه برگشت؛ کارهای انجام‌شده حفظ شد.'};
+$('reset').onclick=()=>{S={...base(),done:S.done,view:S.view};sel();redo();$('msg').textContent='تاریخ شروع، روزهای کاری و مدت‌ها به برنامهٔ اولیه برگشت؛ کارهای انجام‌شده حفظ شد.'};
 $('copy').onclick=async()=>{const g=t=>new Date(t).toISOString().slice(0,10);
- const x=[['کد','فاز','کار','مدت (روز کاری)','شروع شمسی','پایان شمسی','شروع میلادی','پایان میلادی','پیش‌نیاز','مسئول','ماژول GVP','خروجی','شناوری',...CF,'هزینه (ریال، بدون ذخیره)','انجام‌شده'],...(S.view==='t'?byTime(R.o):R.o).map(t=>[t.id,P[t.id[0]],t.n,t.d,js(t.s),js(t.e),g(t.s),g(t.e),t.p.join(', '),t.w,t.g,t.x,t.f,...t.ci,Math.round(t.cost),S.done.includes(t.id)?'بله':'خیر'])].map(r=>r.join('\t')).join('\n');
+ const x=[['کد','فاز','کار','مدت (روز کاری)','شروع شمسی','پایان شمسی','شروع میلادی','پایان میلادی','پیش‌نیاز','مسئول','ماژول GVP','خروجی','شناوری','انجام‌شده'],...(S.view==='t'?byTime(R.o):R.o).map(t=>[t.id,P[t.id[0]],t.n,t.d,js(t.s),js(t.e),g(t.s),g(t.e),t.p.join(', '),t.w,t.g,t.x,t.f,S.done.includes(t.id)?'بله':'خیر'])].map(r=>r.join('\t')).join('\n');
  try{await navigator.clipboard.writeText(x);$('msg').textContent='کپی شد. در اکسل، خانهٔ A1 را انتخاب و Paste کنید.'}catch{$('msg').textContent='مرورگر اجازهٔ کپی نداد؛ دوباره امتحان کنید.'}};
-const go=d=>{if(good(d?.S)){S=full(d.S);open=d.open??null}sel();draw()};
+const go=d=>{if(good(d?.S)){S=d.S;open=d.open??null}sel();draw()};
 const h=window.claude?.hot;h?.snapshot?.(()=>({S,open}));h?.ready?h.ready(go):go(h?.data);
 }</script></body></html>
