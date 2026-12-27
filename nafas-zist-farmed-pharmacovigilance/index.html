@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <title>گانت چارت فارماکوویژیلانس</title>
-<meta name="claude:search" content="Persian right-to-left Gantt chart for setting up a pharmacovigilance system in a drug manufacturing company, mapped to EMA GVP modules. Change the start date or any task's duration and all dependent dates and the critical path are recalculated; switch between grouping by topic and a month-by-month chronological order, tick tasks as done and copy the plan to Excel. White and ultramarine project schedule with Jalali dates.">
+<meta name="claude:search" content="Persian right-to-left Gantt chart for setting up a pharmacovigilance system in a drug manufacturing company, mapped to EMA GVP modules. Change the start date, the number of working days per week or any task's duration and all dependent dates and the critical path are recalculated; switch between grouping by topic and a month-by-month chronological order, tick tasks as done and copy the plan to Excel. White and ultramarine project schedule with Jalali dates.">
 <meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
 <style>
@@ -57,6 +57,7 @@ ul{margin:0;padding-inline-start:20px}li{margin-bottom:8px}a{color:var(--blue)}
 <div><label for="sd">شروع پروژه: روز</label><br><select id="sd"></select></div>
 <div><label for="sm">ماه</label><br><select id="sm"></select></div>
 <div><label for="sy">سال</label><br><select id="sy"></select></div>
+<div><label for="ww">روز کاری در هفته</label><br><select id="ww"></select></div>
 <div role="group" aria-label="ترتیب نمایش" class="seg"><button id="vp" aria-pressed="true">بر اساس سرفصل</button><button id="vt" aria-pressed="false">بر اساس زمان</button></div>
 <button id="crit" aria-pressed="false">فقط مسیر بحرانی</button>
 <button id="copy">کپی برای اکسل</button><button id="reset">بازگشت به برنامهٔ اولیه</button></div>
@@ -77,7 +78,7 @@ ul{margin:0;padding-inline-start:20px}li{margin-bottom:8px}a{color:var(--blue)}
 <p><strong>مهلت قانونی شما را ضابطهٔ سازمان غذا و دارو تعیین می‌کند.</strong> متن رسمی و به‌روز آن هنگام تهیهٔ این برنامه پیدا نشد؛ کار «گردآوری الزامات» برای همین در ابتدای مسیر آمده است.</p></div></div></section>
 <section class="band"><div class="two"><div><h2>فرض‌های زمان‌بندی</h2><ul>
 <li>شرکت متوسط، بدون واحد فارماکوویژیلانس فعال، با سامانهٔ خریداری‌شده (نه ساخت داخلی).</li>
-<li>هفتهٔ کاری شنبه تا چهارشنبه؛ ۲۹ اسفند تا ۱۳ فروردین، ۱۴ و ۱۵ خرداد و ۲۲ بهمن تعطیل حساب شده‌اند.</li>
+<li>هفتهٔ کاری: <span id="wt"></span>؛ ۲۹ اسفند تا ۱۳ فروردین، ۱۴ و ۱۵ خرداد و ۲۲ بهمن تعطیل حساب شده‌اند.</li>
 <li>تعطیلات قمری لحاظ نشده‌اند؛ برای آن‌ها چند روز ذخیره در نظر بگیرید.</li>
 <li>مدت‌ها برآورد برنامه‌ریزی‌اند، نه الزام GVP. بیشترین عدم قطعیت در استخدام، خرید سامانه و امضای قرارداد با شرکاست.</li>
 <li>تا روز شروع رسمی هم دریافت و گزارش عوارض متوقف نمی‌ماند؛ روال فعلی باید ادامه یابد.</li></ul></div>
@@ -151,8 +152,11 @@ const js=t=>{const[y,m,d]=J(t);return fa(d)+' '+M[m-1]+' '+fa(y)};
 const sh=t=>{const[,m,d]=J(t);return fa(d)+' '+M[m-1]};
 const G=(y,m,d)=>{for(;d>0;d--)for(let t=Date.UTC(y+621,2,18),i=0;i<372;i++,t+=D){const j=J(t);if(j[0]===y&&j[1]===m&&j[2]===d)return t}};
 const nz=(m,d)=>(m===12&&d>=29)||(m===1&&d<=13);
-const off=t=>{const w=new Date(t).getUTCDay(),[,m,d]=J(t);return w===4||w===5||nz(m,d)||(m===11&&d===22)||(m===3&&(d===14||d===15))};
-const base=()=>({s:[1405,11,3],dur:{},done:[]}),K='pv-gantt-1';
+// working week = the first S.w days counted from Saturday
+const WD=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'],wk=()=>S.w>=1&&S.w<=7?Math.round(S.w):5;
+const wn=n=>n===1?'فقط شنبه':n===7?'همهٔ روزها':WD[0]+' تا '+WD[n-1];
+const off=t=>{const w=(new Date(t).getUTCDay()+1)%7,[,m,d]=J(t);return w>=wk()||nz(m,d)||(m===11&&d===22)||(m===3&&(d===14||d===15))};
+const base=()=>({s:[1405,11,3],dur:{},done:[],w:5}),K='pv-gantt-1';
 let S=base(),open=null,only=false,R;
 const good=x=>x&&Array.isArray(x.s)&&x.s.length===3&&x.s.every(Number.isInteger)&&x.dur&&Array.isArray(x.done);
 try{const x=JSON.parse(localStorage.getItem(K));if(good(x))S=x}catch{}
@@ -173,8 +177,9 @@ function groups(o){
  return[...m].map(([k,q])=>[k+' · '+fa(q.length)+' کار',q]);
 }
 function draw(){
- $('vp').setAttribute('aria-pressed',S.view!=='t');$('vt').setAttribute('aria-pressed',S.view==='t');
- R=plan();const{o,r,t0,t1}=R,W=t1-t0,pc=t=>(t-t0)/W*100,crit=o.filter(t=>!t.f);
+ $('wt').textContent=wn(wk());$('vp').setAttribute('aria-pressed',S.view!=='t');$('vt').setAttribute('aria-pressed',S.view==='t');
+ R=plan();const{o,r,t0,t1}=R,W=t1-t0,pc=t=>(t-t0)/W*100,long=W>400*D,en=long?js:sh;
+ $('g').style.minWidth=`max(100%,calc(var(--n) + ${Math.max(820,Math.round(W/D*2.8))}px))`;
  $('fig').innerHTML=[['شروع پروژه',js(t0)],['شروع رسمی سیستم',js(r.G4.s)],['پایان پروژه',js(r.H8.e)],['مدت کل',fa(Math.ceil(W/D/7))+' هفته'],['انجام‌شده',fa(S.done.length)+' از '+fa(o.length)+' کار']].map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('');
  let gr='',z=null;for(let t=t0;t<=t1;t+=D){const[y,m,d]=J(t);
   if(nz(m,d)&&z===null)z=t;if(z!==null&&(!nz(m,d)||t>=t1)){gr=`<i class="off" style="inset-inline-start:${pc(z)}%;width:${pc(t)-pc(z)}%"></i>`+gr;z=null}
@@ -183,13 +188,15 @@ function draw(){
  const bar=(a,b,c)=>`<i class="${c}" style="inset-inline-start:${pc(a)}%;width:${pc(b+D)-pc(a)}%"></i>`;
  $('g').innerHTML=`<div class="grid">${gr}</div><div class="r head"><div class="nm"></div></div>`+groups(o.filter(t=>!only||!t.f)).map(([k,q])=>{
   const a=Math.min(...q.map(t=>t.s)),b=Math.max(...q.map(t=>t.e));
-  return`<div class="r ph"><div class="nm">${k}</div><div class="tl">${S.view==='t'?'':bar(a,b,'')}</div></div>`+q.map(t=>`<div class="r"><div class="nm ${S.done.includes(t.id)?'done':''}"><input type="checkbox" id="k${t.id}" data-k="${t.id}" aria-label="انجام شد: ${t.n}" ${S.done.includes(t.id)?'checked':''}><button id="b${t.id}" data-o="${t.id}" aria-expanded="${open===t.id}">${t.n}<small>${t.d===1?sh(t.s):sh(t.s)+' تا '+sh(t.e)} · ${fa(t.d)} روز کاری${S.view==='t'?' · '+P[t.id[0]]:''}</small></button></div><div class="tl">${t.m?`<i class="m" style="inset-inline-start:calc(${pc(t.e+D)}% - 18px)"></i>`+(t.d>1?bar(t.s,t.e-D,t.f?'':'c'):''):bar(t.s,t.e,t.f?'':'c')}</div></div>`+(open===t.id?`<div class="det"><div><b>خروجی</b>${t.x}</div><div><b>مسئول اجرا</b>${t.w}</div><div><b>ماژول GVP</b>${t.g}</div><div><b>پیش‌نیازها</b>${t.p.map(p=>r[p].n).join('؛ ')||'ندارد'}</div><div><b>شناوری</b>${t.f?fa(t.f)+' روز کاری':'ندارد (بحرانی)'}</div><div><label for="d${t.id}">مدت (روز کاری)</label><br><input type="number" id="d${t.id}" data-d="${t.id}" min="1" max="200" value="${t.d}"></div></div>`:'')).join('')}).join('');
+  return`<div class="r ph"><div class="nm">${k}</div><div class="tl">${S.view==='t'?'':bar(a,b,'')}</div></div>`+q.map(t=>`<div class="r"><div class="nm ${S.done.includes(t.id)?'done':''}"><input type="checkbox" id="k${t.id}" data-k="${t.id}" aria-label="انجام شد: ${t.n}" ${S.done.includes(t.id)?'checked':''}><button id="b${t.id}" data-o="${t.id}" aria-expanded="${open===t.id}">${t.n}<small>${t.d===1?en(t.s):sh(t.s)+' تا '+en(t.e)} · ${fa(t.d)} روز کاری${S.view==='t'?' · '+P[t.id[0]]:''}</small></button></div><div class="tl">${t.m?`<i class="m" style="inset-inline-start:calc(${pc(t.e+D)}% - 18px)"></i>`+(t.d>1?bar(t.s,t.e-D,t.f?'':'c'):''):bar(t.s,t.e,t.f?'':'c')}</div></div>`+(open===t.id?`<div class="det"><div><b>خروجی</b>${t.x}</div><div><b>مسئول اجرا</b>${t.w}</div><div><b>ماژول GVP</b>${t.g}</div><div><b>پیش‌نیازها</b>${t.p.map(p=>r[p].n).join('؛ ')||'ندارد'}</div><div><b>شناوری</b>${t.f?fa(t.f)+' روز کاری':'ندارد (بحرانی)'}</div><div><label for="d${t.id}">مدت (روز کاری)</label><br><input type="number" id="d${t.id}" data-d="${t.id}" min="1" max="200" value="${t.d}"></div></div>`:'')).join('')}).join('');
 }
 const redo=id=>{save();draw();if(id)$(id)?.focus()};
-function sel(){$('sd').value=S.s[2];$('sm').value=S.s[1];$('sy').value=S.s[0]}
+function sel(){$('sd').value=S.s[2];$('sm').value=S.s[1];$('sy').value=S.s[0];$('ww').value=wk()}
 $('sd').innerHTML=Array.from({length:31},(_,i)=>`<option value="${i+1}">${fa(i+1)}</option>`).join('');
 $('sm').innerHTML=M.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
 $('sy').innerHTML=[1405,1406,1407,1408].map(y=>`<option value="${y}">${fa(y)}</option>`).join('');
+$('ww').innerHTML=WD.map((_,i)=>`<option value="${i+1}">${fa(i+1)} روز (${wn(i+1)})</option>`).join('');
+$('ww').onchange=()=>{S.w=+$('ww').value;redo()};
 for(const i of['sd','sm','sy'])$(i).onchange=()=>{S.s=J(G(+$('sy').value,+$('sm').value,+$('sd').value)).slice();sel();redo()};
 $('g').onclick=e=>{const b=e.target.closest('[data-o]');if(b){open=open===b.dataset.o?null:b.dataset.o;redo(b.id)}};
 $('g').onchange=e=>{const{k,d}=e.target.dataset;
@@ -197,7 +204,7 @@ $('g').onchange=e=>{const{k,d}=e.target.dataset;
  if(d){S.dur[d]=Math.min(200,Math.max(1,Math.round(+e.target.value)||1));redo('d'+d)}};
 for(const v of['p','t'])$('v'+v).onclick=()=>{S.view=v;redo()};
 $('crit').onclick=e=>{only=!only;e.currentTarget.setAttribute('aria-pressed',only);draw()};
-$('reset').onclick=()=>{S={...base(),done:S.done,view:S.view};sel();redo();$('msg').textContent='تاریخ شروع و مدت‌ها به برنامهٔ اولیه برگشت؛ کارهای انجام‌شده حفظ شد.'};
+$('reset').onclick=()=>{S={...base(),done:S.done,view:S.view};sel();redo();$('msg').textContent='تاریخ شروع، روزهای کاری و مدت‌ها به برنامهٔ اولیه برگشت؛ کارهای انجام‌شده حفظ شد.'};
 $('copy').onclick=async()=>{const g=t=>new Date(t).toISOString().slice(0,10);
  const x=[['کد','فاز','کار','مدت (روز کاری)','شروع شمسی','پایان شمسی','شروع میلادی','پایان میلادی','پیش‌نیاز','مسئول','ماژول GVP','خروجی','شناوری','انجام‌شده'],...(S.view==='t'?byTime(R.o):R.o).map(t=>[t.id,P[t.id[0]],t.n,t.d,js(t.s),js(t.e),g(t.s),g(t.e),t.p.join(', '),t.w,t.g,t.x,t.f,S.done.includes(t.id)?'بله':'خیر'])].map(r=>r.join('\t')).join('\n');
  try{await navigator.clipboard.writeText(x);$('msg').textContent='کپی شد. در اکسل، خانهٔ A1 را انتخاب و Paste کنید.'}catch{$('msg').textContent='مرورگر اجازهٔ کپی نداد؛ دوباره امتحان کنید.'}};
