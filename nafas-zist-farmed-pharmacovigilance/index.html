@@ -91,7 +91,7 @@ ul{margin:0;padding-inline-start:20px}li{margin-bottom:8px}a{color:var(--blue)}
 </main>
 <script>{
 const P={A:'مبانی و تحلیل شکاف',B:'سازمان و نیروی انسانی',C:'نظام کیفیت و مستندات',D:'سامانه و داده',E:'شرکا و ورودی‌های گزارش',F:'آموزش',G:'اجرای آزمایشی و شروع رسمی',H:'پایش، ممیزی و تثبیت'};
-// a predecessor is an id (start after it ends) or [id, n] (start n working days after it starts)
+// a predecessor is an id (start after it ends) or [id, n] (start n working days after it starts) or [id, 'FF'] (end when it ends)
 // id, name, working days, predecessors, owner, GVP module, deliverable, milestone
 const T=[
 ["A1","ابلاغ پروژه، منشور و بودجه",3,[],"مدیرعامل","I","منشور امضاشده و بودجهٔ مصوب",0],
@@ -109,7 +109,7 @@ const T=[
 ["C2","نقشهٔ فرایندها و فهرست SOPها",2,["B5"],"تضمین کیفیت","I","فهرست و قالب SOP",0],
 ["C3","SOP دریافت، ارزیابی و ارسال گزارش عارضه (ICSR)",6,["C2"],"مسئول فارماکوویژیلانس","VI","SOP، فرم‌ها و ساعت‌شمار مهلت‌ها",0],
 ["C7","SOP بازرسی، ممیزی، CAPA، آموزش و بایگانی",6,["C3"],"تضمین کیفیت","I، III، IV","مجموعهٔ SOPهای پشتیبان",0],
-["C9","پیش‌نویس پروندهٔ جامع سیستم (PSMF)",20,["C7","D2"],"مسئول فارماکوویژیلانس","II","پیش‌نویس و پیوست‌ها",0],
+["C9","پیش‌نویس پروندهٔ جامع سیستم (PSMF)",20,["C7","D2",["C8","FF"]],"مسئول فارماکوویژیلانس","II","پیش‌نویس و پیوست‌ها",0],
 ["C6","SOP اطلاع‌رسانی ایمنی و اقدامات کاهش ریسک",6,["F1"],"پزشکی و امور ثبت","XV، XVI","SOP و قالب نامه به کادر درمان",0],
 ["C4","SOP مدیریت سیگنال",6,["C6"],"مسئول فارماکوویژیلانس","IX","SOP و فرم ارزیابی سیگنال",0],
 ["C5","SOP مدیریت ریسک (RMP)",6,["C4"],"امور ثبت و مسئول PV","V","SOP و قالب RMP",0],
@@ -161,14 +161,15 @@ const fit=x=>({...x,plan:2,dur:x.plan===2?x.dur:{},done:x.done.filter(i=>T.some(
 try{const x=JSON.parse(localStorage.getItem(K));if(good(x))S=fit(x)}catch{}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}};
 function plan(){
- const r={},o=T.map(t=>({id:t[0],n:t[1],d:S.dur[t[0]]||t[2],p:t[3].map(p=>Array.isArray(p)?{id:p[0],lag:p[1]}:{id:p}),w:t[4],g:t[5],x:t[6],m:t[7]}));o.forEach(t=>r[t.id]=t);
- const es=t=>t.a??(t.a=Math.max(0,...t.p.map(p=>es(r[p.id])+(p.lag??r[p.id].d))));o.forEach(es);
- const end=Math.max(...o.map(t=>t.a+t.d)),lf=t=>t.l??(t.l=Math.min(end,...o.flatMap(q=>q.p.filter(p=>p.id===t.id).map(p=>lf(q)-q.d+(p.lag==null?0:t.d-p.lag)))));o.forEach(lf);
+ const r={},o=T.map(t=>({id:t[0],n:t[1],d:S.dur[t[0]]||t[2],p:t[3].map(p=>Array.isArray(p)?p[1]==='FF'?{id:p[0],ff:1}:{id:p[0],lag:p[1]}:{id:p}),w:t[4],g:t[5],x:t[6],m:t[7]}));o.forEach(t=>r[t.id]=t);
+ const es=t=>t.a??(t.a=Math.max(0,...t.p.map(p=>es(r[p.id])+(p.ff?r[p.id].d-t.d:p.lag??r[p.id].d))));o.forEach(es);
+ const end=Math.max(...o.map(t=>t.a+t.d)),lf=t=>t.l??(t.l=Math.min(end,...o.flatMap(q=>q.p.filter(p=>p.id===t.id).map(p=>p.ff?lf(q):lf(q)-q.d+(p.lag==null?0:t.d-p.lag)))));o.forEach(lf);
  const wd=[];for(let t=G(...S.s);wd.length<end;t+=D)if(!off(t))wd.push(t);
  o.forEach(t=>{t.f=t.l-t.a-t.d;t.s=wd[t.a];t.e=wd[t.a+t.d-1]});
  return{o,r,t0:wd[0],t1:wd[end-1]+D};
 }
-const byTime=o=>[...o].sort((a,b)=>a.s-b.s||a.e-b.e);
+// FIRST: listed above the other tasks that start on the same day
+const FIRST=['D6'],byTime=o=>[...o].sort((a,b)=>a.s-b.s||FIRST.includes(b.id)-FIRST.includes(a.id)||a.e-b.e);
 // [heading, tasks] pairs: by phase, or by the Jalali month in which each task starts
 function groups(o){
  if(S.view!=='t')return Object.keys(P).map(k=>[P[k],o.filter(t=>t.id[0]===k)]).filter(g=>g[1].length);
@@ -187,7 +188,7 @@ function draw(){
  const bar=(a,b,c)=>`<i class="${c}" style="inset-inline-start:${pc(a)}%;width:${pc(b+D)-pc(a)}%"></i>`;
  $('g').innerHTML=`<div class="grid">${gr}</div><div class="r head"><div class="nm"></div></div>`+groups(o.filter(t=>!only||!t.f)).map(([k,q])=>{
   const a=Math.min(...q.map(t=>t.s)),b=Math.max(...q.map(t=>t.e));
-  return`<div class="r ph"><div class="nm">${k}</div><div class="tl">${S.view==='t'?'':bar(a,b,'')}</div></div>`+q.map(t=>`<div class="r"><div class="nm ${S.done.includes(t.id)?'done':''}"><input type="checkbox" id="k${t.id}" data-k="${t.id}" aria-label="انجام شد: ${t.n}" ${S.done.includes(t.id)?'checked':''}><button id="b${t.id}" data-o="${t.id}" aria-expanded="${open===t.id}">${t.n}<small>${t.d===1?en(t.s):sh(t.s)+' تا '+en(t.e)} · ${fa(t.d)} روز کاری${S.view==='t'?' · '+P[t.id[0]]:''}</small></button></div><div class="tl">${t.m?`<i class="m" style="inset-inline-start:calc(${pc(t.e+D)}% - 18px)"></i>`+(t.d>1?bar(t.s,t.e-D,t.f?'':'c'):''):bar(t.s,t.e,t.f?'':'c')}</div></div>`+(open===t.id?`<div class="det"><div><b>خروجی</b>${t.x}</div><div><b>مسئول اجرا</b>${t.w}</div><div><b>ماژول GVP</b>${t.g}</div><div><b>پیش‌نیازها</b>${t.p.map(p=>r[p.id].n+(p.lag==null?'':` (${fa(p.lag)} روز کاری پس از شروع آن)`)).join('؛ ')||'ندارد'}</div><div><b>شناوری</b>${t.f?fa(t.f)+' روز کاری':'ندارد (بحرانی)'}</div><div><label for="d${t.id}">مدت (روز کاری)</label><br><input type="number" id="d${t.id}" data-d="${t.id}" min="1" max="200" value="${t.d}"></div></div>`:'')).join('')}).join('');
+  return`<div class="r ph"><div class="nm">${k}</div><div class="tl">${S.view==='t'?'':bar(a,b,'')}</div></div>`+q.map(t=>`<div class="r"><div class="nm ${S.done.includes(t.id)?'done':''}"><input type="checkbox" id="k${t.id}" data-k="${t.id}" aria-label="انجام شد: ${t.n}" ${S.done.includes(t.id)?'checked':''}><button id="b${t.id}" data-o="${t.id}" aria-expanded="${open===t.id}">${t.n}<small>${t.d===1?en(t.s):sh(t.s)+' تا '+en(t.e)} · ${fa(t.d)} روز کاری${S.view==='t'?' · '+P[t.id[0]]:''}</small></button></div><div class="tl">${t.m?`<i class="m" style="inset-inline-start:calc(${pc(t.e+D)}% - 18px)"></i>`+(t.d>1?bar(t.s,t.e-D,t.f?'':'c'):''):bar(t.s,t.e,t.f?'':'c')}</div></div>`+(open===t.id?`<div class="det"><div><b>خروجی</b>${t.x}</div><div><b>مسئول اجرا</b>${t.w}</div><div><b>ماژول GVP</b>${t.g}</div><div><b>پیش‌نیازها</b>${t.p.map(p=>r[p.id].n+(p.ff?' (پایان هم‌زمان)':p.lag==null?'':` (${fa(p.lag)} روز کاری پس از شروع آن)`)).join('؛ ')||'ندارد'}</div><div><b>شناوری</b>${t.f?fa(t.f)+' روز کاری':'ندارد (بحرانی)'}</div><div><label for="d${t.id}">مدت (روز کاری)</label><br><input type="number" id="d${t.id}" data-d="${t.id}" min="1" max="200" value="${t.d}"></div></div>`:'')).join('')}).join('');
 }
 const redo=id=>{save();draw();if(id)$(id)?.focus()};
 function sel(){$('sd').value=S.s[2];$('sm').value=S.s[1];$('sy').value=S.s[0];$('ww').value=wk()}
@@ -205,7 +206,7 @@ for(const v of['p','t'])$('v'+v).onclick=()=>{S.view=v;redo()};
 $('crit').onclick=e=>{only=!only;e.currentTarget.setAttribute('aria-pressed',only);draw()};
 $('reset').onclick=()=>{S={...base(),done:S.done,view:S.view};sel();redo();$('msg').textContent='تاریخ شروع، روزهای کاری و مدت‌ها به برنامهٔ اولیه برگشت؛ کارهای انجام‌شده حفظ شد.'};
 $('copy').onclick=async()=>{const g=t=>new Date(t).toISOString().slice(0,10);
- const x=[['کد','فاز','کار','مدت (روز کاری)','شروع شمسی','پایان شمسی','شروع میلادی','پایان میلادی','پیش‌نیاز','مسئول','ماژول GVP','خروجی','شناوری','انجام‌شده'],...(S.view==='t'?byTime(R.o):R.o).map(t=>[t.id,P[t.id[0]],t.n,t.d,js(t.s),js(t.e),g(t.s),g(t.e),t.p.map(p=>p.id+(p.lag==null?'':'SS+'+p.lag)).join(', '),t.w,t.g,t.x,t.f,S.done.includes(t.id)?'بله':'خیر'])].map(r=>r.join('\t')).join('\n');
+ const x=[['کد','فاز','کار','مدت (روز کاری)','شروع شمسی','پایان شمسی','شروع میلادی','پایان میلادی','پیش‌نیاز','مسئول','ماژول GVP','خروجی','شناوری','انجام‌شده'],...(S.view==='t'?byTime(R.o):R.o).map(t=>[t.id,P[t.id[0]],t.n,t.d,js(t.s),js(t.e),g(t.s),g(t.e),t.p.map(p=>p.id+(p.ff?'FF':p.lag==null?'':'SS+'+p.lag)).join(', '),t.w,t.g,t.x,t.f,S.done.includes(t.id)?'بله':'خیر'])].map(r=>r.join('\t')).join('\n');
  try{await navigator.clipboard.writeText(x);$('msg').textContent='کپی شد. در اکسل، خانهٔ A1 را انتخاب و Paste کنید.'}catch{$('msg').textContent='مرورگر اجازهٔ کپی نداد؛ دوباره امتحان کنید.'}};
 const go=d=>{if(good(d?.S)){S=fit(d.S);open=d.open??null}sel();draw()};
 const h=window.claude?.hot;h?.snapshot?.(()=>({S,open}));h?.ready?h.ready(go):go(h?.data);
